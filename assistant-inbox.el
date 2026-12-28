@@ -43,7 +43,8 @@
   :type 'directory)
 
 (defcustom assistant-inbox-user nil
-  "Name used for turns you post, and to decide what is waiting on you.
+  "Display name used for turns you post and to decide what is waiting on you.
+A filename-safe author ID is derived from this name.
 Nil means the capitalized `user-login-name'."
   :type '(choice (const :tag "Login name" nil) string))
 
@@ -159,6 +160,18 @@ status turn, and group 4 is the extension.")
 (defun assistant-inbox--user ()
   "Return the name used for turns posted by this user."
   (or assistant-inbox-user (capitalize (user-login-name))))
+
+(defun assistant-inbox--author-id (author)
+  "Derive a filename-safe ID from the display name AUTHOR."
+  (unless (and (stringp author)
+               (not (string-empty-p (string-trim author)))
+               (not (string-match-p "[\n\r]" author)))
+    (user-error "Author must be a nonempty single-line name"))
+  (let ((id (downcase (replace-regexp-in-string
+                       "[^[:alnum:]_-]+" "-" (string-trim author)))))
+    (unless (string-match-p "[[:alnum:]]" id)
+      (user-error "Author must contain a letter or digit: %s" author))
+    id))
 
 (defun assistant-inbox--root (&optional dir)
   "Return the expanded inbox root, DIR or `assistant-inbox-directory'."
@@ -314,7 +327,7 @@ with a keyword.  Ordinary Org keywords are part of the body."
            (kw (assistant-inbox--keywords text)))
       (list :file name
             :stamp stamp
-            :author (or (cdr (assoc "AUTHOR" kw)) author)
+            :author (or (cdr (assoc "AUTHOR" kw)) (capitalize author))
             :status-turn status-turn
             :markdown markdown
             :state (assistant-inbox--normalize-state (cdr (assoc "STATE" kw)))
@@ -412,12 +425,11 @@ while a message from this user means active."
          (participants
           (delete-dups
            (delq nil
-                 (mapcar (lambda (a) (and a (capitalize a)))
-                         (append (list (plist-get opening :author))
-                                 (mapcar (lambda (turn)
-                                           (unless (plist-get turn :status-turn)
-                                             (plist-get turn :author)))
-                                         turns))))))
+                 (append (list (plist-get opening :author))
+                         (mapcar (lambda (turn)
+                                   (unless (plist-get turn :status-turn)
+                                     (plist-get turn :author)))
+                                 turns)))))
          (latest (car (last messages)))
          (updated (if latest
                       (plist-get latest :stamp)
@@ -585,12 +597,16 @@ The file is written to a temporary file and hard-linked into place, and
 an existing file is never overwritten.  When STATUS is non-nil, write a
 status turn instead of a message."
   (let* ((author (or author (assistant-inbox--user)))
+         (author-id (assistant-inbox--author-id author))
+         (metadata (assistant-inbox--keywords text))
          (thread-dir (assistant-inbox--canonical-dir thread-dir))
          (tmp (make-temp-file (expand-file-name ".assistant-inbox-turn-" thread-dir)))
          target)
-    (unless (string-match-p "\\`[[:alnum:]_-]+\\'" author)
-      (delete-file tmp)
-      (user-error "Invalid turn author: %s" author))
+    ;; Preserve the display name if the filename cannot represent it.
+    (when (and (not (assoc "AUTHOR" metadata))
+               (not (string-equal-ignore-case author author-id)))
+      (setq text (concat "#+AUTHOR: " author "\n"
+                         (unless metadata "\n") text)))
     (with-temp-file tmp
       (insert text)
       (unless (string-suffix-p "\n" text) (insert "\n")))
@@ -598,7 +614,7 @@ status turn instead of a message."
         (progn
           (while (null target)
             (let ((candidate (expand-file-name
-                              (assistant-inbox--unused-turn-name thread-dir author status)
+                              (assistant-inbox--unused-turn-name thread-dir author-id status)
                               thread-dir)))
               ;; `add-name-to-file' fails if the target exists, so a racing
               ;; writer cannot be overwritten.
@@ -925,7 +941,7 @@ Tag the entire turn from START with AUTHOR."
   (insert (if markdown (assistant-inbox--quote-markdown body) body))
   (unless (bolp) (insert "\n"))
   (insert "\n")
-  (put-text-property start (point) 'assistant-inbox-turn-author (capitalize author)))
+  (put-text-property start (point) 'assistant-inbox-turn-author author))
 
 (defun assistant-inbox--quote-markdown (body)
   "Return markdown BODY wrapped so Org shows it verbatim."
@@ -945,7 +961,7 @@ Turns whose file name is after SEEN-BEFORE get a NEW badge."
              (author (or (plist-get opening :author) "Opening")))
         (assistant-inbox--insert-turn-header
          (format "Opening%s" (if (plist-get opening :author)
-                                  (concat " · " (capitalize (plist-get opening :author)))
+                                  (concat " · " (plist-get opening :author))
                                 ""))
          author nil nil)
         (assistant-inbox--insert-turn-body (plist-get opening :body)
@@ -957,7 +973,7 @@ Turns whose file name is after SEEN-BEFORE get a NEW badge."
             (new (or (null seen-before)
                      (string< seen-before (plist-get turn :file)))))
         (assistant-inbox--insert-turn-header
-         (capitalize author) author (plist-get turn :stamp) new)
+         author author (plist-get turn :stamp) new)
         (assistant-inbox--insert-turn-body (plist-get turn :body)
                                            (plist-get turn :markdown)
                                            author start)))

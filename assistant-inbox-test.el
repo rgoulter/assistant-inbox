@@ -339,6 +339,29 @@ The root is bound to `root', and the user is Alex."
         (should (string-match-p "add a status label" (buffer-string)))
         (should (string-match-p "^\\* Alex  ·  .*NEW" (buffer-string)))))))
 
+(ert-deftest assistant-inbox-test-full-name-author ()
+  (assistant-inbox-test--with-copy
+    (let* ((assistant-inbox-user "Jane McDonald")
+           (dir (assistant-inbox-new-thread)))
+      (insert "Hello from Jane.")
+      (assistant-inbox-post-reply)
+      (let* ((thread (assistant-inbox-read-thread dir))
+             (turn (car (plist-get thread :messages))))
+        (should (string-suffix-p ".jane-mcdonald.org" (plist-get turn :file)))
+        (should (equal (plist-get turn :author) "Jane McDonald"))
+        (should (equal (plist-get thread :participants) '("Jane McDonald")))
+        (should (eq (plist-get thread :state) 'active))
+        (should (string-match-p "^\\* Jane McDonald" (buffer-string))))
+      ;; External callers of the writer also retain a transformed author name.
+      (let* ((file (assistant-inbox-write-turn dir "Hello." "Alex.Smith"))
+             (turn (assistant-inbox--parse-turn dir (file-name-nondirectory file))))
+        (should (string-suffix-p ".alex-smith.org" file))
+        (should (equal (plist-get turn :author) "Alex.Smith"))
+        (should (equal (plist-get turn :body) "Hello.\n")))
+      (should-error (assistant-inbox-write-turn dir "Hello." "Bad\nName")
+                    :type 'user-error)
+      (should-not (assistant-inbox-lint-root root)))))
+
 (ert-deftest assistant-inbox-test-write-never-clobbers ()
   (assistant-inbox-test--with-copy
     (let* ((dir (expand-file-name "20250102-installation-guide" root))

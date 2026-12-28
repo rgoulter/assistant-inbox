@@ -123,6 +123,8 @@ Write a new regular file named `YYYYMMDD-HHMMSS.author.org` or `.md`;
  choose an unused timestamp that sorts after the existing turns.
 Use the same local clock convention as the participants.
 The filename provides the author ID (letters, digits, underscores or hyphens).
+When composing in Emacs, the package derives the ID from the display name
+ and records the display name in the AUTHOR header.
 An optional leading metadata block can be followed by a blank line and the body:
 
 ```org
