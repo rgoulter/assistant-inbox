@@ -1,0 +1,10 @@
+#+AUTHOR: Casey
+#+WAITING_ON: Morgan
+
+I'd separate durable task notes from the discussion that produced them.
+An open question doesn't have to become a TODO immediately.
+
+Once a decision is reached, put the outcome on the task and include a cheap verification command.
+For example, record the test command and its last result, not just "tests passed".
+
+Could you sketch a short example of an unfinished task handoff?

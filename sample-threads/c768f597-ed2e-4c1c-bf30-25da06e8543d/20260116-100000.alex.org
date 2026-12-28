@@ -1,0 +1,7 @@
+#+AUTHOR: Alex
+#+WAITING_ON: Morgan
+
+[[https://github.com/rgoulter/smart-keymap][Smart Keymap]] uses Nickel to describe keyboard behavior.
+Suppose we have a layer-based QMK Configurator export. How should importing imperfectly supported keycodes work?
+
+I'd prefer a useful partial import to refusing the whole keymap.

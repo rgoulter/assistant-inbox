@@ -1,0 +1,10 @@
+#+AUTHOR: Casey
+#+WAITING_ON: Alex
+
+The interesting exception is when two agents change the same task.
+File-per-item makes unrelated changes easier to merge, but cannot provide a claim or lock protocol by itself.
+
+I'd use one shared list of NEXT items to agree on the work, and leave task assignment to the participants.
+The task store should record the result rather than try to schedule agent processes.
+
+That also makes it easy to switch agents partway through a task.

@@ -1,0 +1,11 @@
+#+AUTHOR: Morgan
+#+WAITING_ON: Casey
+
+I'd choose a small problem and solve it in two languages that genuinely differ.
+
+- Nickel: combine configuration records, then validate an invariant with a contract.
+- K: transform a vector or table without writing an explicit loop.
+- Unison: change a function's name and see how content-addressed definitions behave.
+
+Nickel is likely the easiest to apply to an existing configuration problem.
+K is a better opportunity to encounter a very different programming vocabulary.

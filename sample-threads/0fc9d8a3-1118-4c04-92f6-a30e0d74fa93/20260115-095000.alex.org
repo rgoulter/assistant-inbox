@@ -1,0 +1,4 @@
+#+AUTHOR: Alex
+
+Good distinction.
+I'll try the data-cleaning exercise first and note where my intuition about the code is wrong.

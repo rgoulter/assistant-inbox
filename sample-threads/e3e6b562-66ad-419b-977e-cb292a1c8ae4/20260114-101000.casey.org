@@ -1,0 +1,17 @@
+#+AUTHOR: Casey
+#+WAITING_ON: Alex
+
+One useful distinction is between proving the board can be assembled and proving its firmware works.
+KiCad design-rule checks can help with the first, but they can't show that a particular key maps to the right index.
+
+Before adding a new layout, I'd try a firmware fixture with the matrix positions numbered sequentially.
+For a 4×12 layout the idea is as simple as:
+
+#+BEGIN_SRC python
+positions = [[row * 12 + col for col in range(12)]
+             for row in range(4)]
+#+END_SRC
+
+Then check a few keys in each row against the expected index, and fix any mismatch before testing an elaborate keymap.
+
+Would you keep the first prototype to this narrow purpose?

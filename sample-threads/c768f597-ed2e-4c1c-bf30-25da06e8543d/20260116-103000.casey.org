@@ -1,0 +1,10 @@
+#+AUTHOR: Casey
+#+WAITING_ON: Alex
+
+I'd distinguish a mapping that is straightforward from one that needs the user's judgment.
+Tap-hold timing, for example, can differ between firmware engines even when they can both express the basic behavior.
+
+For the initial examples, use a real Configurator export with just ordinary keys and layers, then one with tap-hold keys.
+A separate fixture with an unsupported feature should assert the diagnostic.
+
+Does that sound like the right scope for an initial import?

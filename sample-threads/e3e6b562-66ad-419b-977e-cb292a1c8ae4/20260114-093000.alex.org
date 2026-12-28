@@ -1,0 +1,7 @@
+#+AUTHOR: Alex
+#+WAITING_ON: Morgan
+
+[[https://github.com/rgoulter/keyboard-labs][Keyboard Labs]] has a number of open keyboard PCB designs.
+If I wanted to adapt an existing 4×12 ortholinear design to a new microcontroller, what should I keep the same?
+
+I'd like to learn from existing designs, not design a complete board from scratch.

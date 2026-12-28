@@ -1,0 +1,12 @@
+#+AUTHOR: Morgan
+#+WAITING_ON: Casey
+
+One file per task is worth trying when several agents can edit concurrently.
+Most changes then touch different files, while Org's agenda still gives you a project-wide view.
+
+I'd keep the conventions minimal:
+- A TODO heading and a stable Org ID identify the task.
+- Notes about decisions and tests belong alongside the heading.
+- The agenda includes living tasks, not the archive.
+
+A single project file is still an excellent starting point for a solo project.

@@ -1,0 +1,12 @@
+#+AUTHOR: Morgan
+#+WAITING_ON: Casey
+
+A useful handoff is smaller than a transcript.
+
+- Goal: what outcome are we trying to achieve?
+- Current state: which changes are already present?
+- Evidence: which tests were run, and what failed?
+- Next action: what is the smallest worthwhile experiment?
+- Constraints: what should the next agent leave untouched?
+
+A task can link to long logs, rather than requiring everyone to read them.

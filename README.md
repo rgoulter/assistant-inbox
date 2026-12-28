@@ -58,8 +58,8 @@ emacs -Q -L . -l assistant-inbox.el \
   --eval '(assistant-inbox "sample-threads")'
 ```
 
-The sample files are fixtures; copy them to a temporary directory if you
- intend to write replies.
+The supplied discussions are fictional examples about real projects and programming topics.
+Copy them to a temporary directory if you intend to write replies.
 Opening a discussion updates local read state, not its turns.
 
 ## Keys

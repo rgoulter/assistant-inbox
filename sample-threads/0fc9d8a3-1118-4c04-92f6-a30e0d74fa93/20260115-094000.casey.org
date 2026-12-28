@@ -1,0 +1,11 @@
+#+AUTHOR: Casey
+#+WAITING_ON: Alex
+
+There's also a useful distinction between learning a new notation and learning a new abstraction.
+A concise expression in K is uninteresting if it merely hides a familiar loop.
+
+Try a data-cleaning problem with missing values and grouped totals.
+See whether the array-oriented expression still reads well once the problem stops being a toy.
+
+I'd start with K as the exploratory exercise.
+Nickel is worth revisiting when you have an actual configuration problem.

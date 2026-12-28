@@ -1,0 +1,7 @@
+#+AUTHOR: Alex
+#+WAITING_ON: Morgan
+
+I'm imagining a shared Org-based workspace for multiple LLM collaborators.
+What information would let another agent pick up an unfinished task without reading the entire previous chat?
+
+I don't want to dictate a particular inference provider or agent runtime.

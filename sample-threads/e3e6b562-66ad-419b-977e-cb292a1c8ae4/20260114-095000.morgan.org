@@ -1,0 +1,12 @@
+#+AUTHOR: Morgan
+#+WAITING_ON: Casey
+
+Keep the mechanical constraints first: switch positions, outline, mounting holes and connector clearance.
+Then think about the electrical changes independently.
+
+- Check the new MCU's voltage and available GPIOs.
+- Make the keyboard matrix and diode orientation explicit.
+- Verify USB and programming requirements from the datasheet.
+- Preserve a simple known-good layout for the first revision.
+
+The smaller the change from an existing board, the easier it is to work out why the prototype fails.

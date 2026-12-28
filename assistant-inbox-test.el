@@ -14,7 +14,7 @@
 (require 'assistant-inbox)
 
 (defconst assistant-inbox-test--samples
-  (expand-file-name "sample-threads"
+  (expand-file-name "test-fixtures"
                     (file-name-directory (or load-file-name buffer-file-name default-directory)))
   "Sample threads shipped with the package.")
 

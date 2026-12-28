@@ -1,0 +1,8 @@
+#+AUTHOR: Alex
+#+WAITING_ON: Morgan
+
+The [[https://github.com/rgoulter/org-todo-management][org-todo-management]] repository describes using Org directly as a task store.
+Suppose two coding agents work on the same project.
+Should each task be its own file, or should we put everything in one project.org?
+
+I want to keep using ordinary Org agenda commands rather than introduce a second task database.

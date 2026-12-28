@@ -1,0 +1,4 @@
+#+AUTHOR: Alex
+
+Let's use file-per-item for the shared workspace, but keep the same Org operations.
+The next experiment is to see how two separate editors handle simultaneous changes to different items.

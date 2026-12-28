@@ -1,0 +1,16 @@
+#+AUTHOR: Morgan
+#+WAITING_ON: Casey
+
+The importer can return the translated layers and a list of warnings.
+An unsupported feature shouldn't silently become an ordinary key.
+
+For example:
+
+| Input          | Intended behavior        |
+|----------------+--------------------------|
+| =KC_A=         | Type A                   |
+| =MO(1)=        | Momentary layer 1        |
+| =LT(1,KC_SPC)= | Tap space / hold layer 1 |
+| Custom macro   | Report as unsupported    |
+
+Include the layer and position in each warning so the user can locate the original key.

@@ -1,0 +1,7 @@
+#+AUTHOR: Alex
+#+WAITING_ON: Morgan
+
+I've enjoyed Racket and Rust, and I'm interested in languages which make different design choices.
+What would make learning Nickel, K, or Unison worthwhile rather than simply collecting language names?
+
+I'm particularly interested in how a language changes the way you express a problem.
