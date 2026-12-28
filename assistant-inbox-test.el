@@ -333,6 +333,28 @@ The root is bound to `root', and the user is Alex."
       (should-not (seq-some (lambda (f) (string-prefix-p ".assistant-inbox-turn-" f))
                             (directory-files dir))))))
 
+(ert-deftest assistant-inbox-test-write-after-future-turn ()
+  (assistant-inbox-test--with-copy
+    (let* ((dir (expand-file-name "20250102-installation-guide" root))
+           (future "20991231-235957.morgan.org")
+           (future-path (expand-file-name future dir)))
+      (with-temp-file future-path
+        (insert "Future turn.\n"))
+      ;; Bound the number of formatting calls: a second-by-second scan from
+      ;; the present would never finish this test.
+      (let ((calls 0)
+            (format-time (symbol-function 'format-time-string)))
+        (cl-letf (((symbol-function 'format-time-string)
+                   (lambda (&rest args)
+                     (setq calls (1+ calls))
+                     (should (< calls 20))
+                     (apply format-time args))))
+          (let ((posted (assistant-inbox-write-turn dir "Reply." "alex")))
+            (should (string< future (file-name-nondirectory posted)))
+            (should (equal (assistant-inbox--read-file posted) "Reply.\n"))
+            (should (equal (assistant-inbox--read-file future-path)
+                           "Future turn.\n"))))))))
+
 (ert-deftest assistant-inbox-test-discard-reply ()
   (assistant-inbox-test--with-copy
     (let* ((dir (expand-file-name "20250102-installation-guide" root))

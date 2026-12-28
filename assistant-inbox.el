@@ -541,9 +541,16 @@ When STATUS is non-nil, the name marks a status turn.
 The name also sorts after every existing turn file, so a turn written in
 the same second as an earlier one, or by an author whose name sorts
 earlier, still counts as the newest turn."
-  (let ((time (current-time))
-        (last-name (car (last (assistant-inbox--turn-files thread-dir))))
-        name)
+  (let* ((time (current-time))
+         (last-name (car (last (assistant-inbox--turn-files thread-dir))))
+         (last-time (and last-name
+                         (assistant-inbox--stamp-time (substring last-name 0 15))))
+         name)
+    (when last-name
+      (unless last-time
+        (user-error "Invalid timestamp in %s; lint the discussion first" last-name))
+      (when (time-less-p time last-time)
+        (setq time last-time)))
     (while (null name)
       (let ((candidate (format "%s.%s%s.org"
                                (format-time-string "%Y%m%d-%H%M%S" time)
