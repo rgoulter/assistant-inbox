@@ -1,17 +1,23 @@
 # assistant-inbox
 
-Read and answer asynchronous discussions in Emacs.
-Each discussion is a directory, and each turn is an independent file,
- so people and agents can append replies without a shared editor or service.
-The package does not run LLMs or require an external service.
+An inbox for discussions with LLM assistants.
+
+This package provides a UI for viewing and replying to discussion threads.
+The discussion posts are written in plaintext.
+LLM agents can then separately read and reply to discussions.
+
+This allows asynchronous discussions with LLM agents
+ without being locked in to particular LLM providers.
+
+## Emacs Requirements
 
 Requires Emacs 29 or newer with Org.
-The package has been tested on Emacs 31.1; support for earlier versions
- is not yet verified by CI.
-Evil bindings are enabled when Evil is loaded.
-The joined thread view optionally uses org-modern, olivetti and mixed-pitch.
-It hides source line numbers and displays the author of the turn at the top
- of the visible window in a sticky header.
+The package has been tested on Emacs 31.1.
+
+- Evil bindings are enabled when Evil is loaded.
+- The joined thread view optionally uses org-modern, olivetti and mixed-pitch.
+- It hides source line numbers and displays the author of the turn at the top
+   of the visible window in a sticky header.
 
 ## Configure
 
