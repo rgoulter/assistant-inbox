@@ -115,6 +115,27 @@ The root is bound to `root', and the user is Alex."
         (insert "One more thought.\n"))
       (should (assistant-inbox-thread-unread-p (assistant-inbox-read-thread dir) root)))))
 
+(ert-deftest assistant-inbox-test-invalid-read-state ()
+  (assistant-inbox-test--with-copy
+    (let* ((state-file (assistant-inbox--state-path root))
+           (thread (assistant-inbox-test--thread root "20250102-design-review"))
+           (warnings nil))
+      (dolist (invalid '("42" "(" "(\"wrong\")" "((\"id\" . 42))"
+                         "() trailing-garbage"))
+        (with-temp-file state-file
+          (insert invalid))
+        (cl-letf (((symbol-function 'display-warning)
+                   (lambda (_type message &rest _args)
+                     (push message warnings))))
+          (should (assistant-inbox-thread-unread-p thread root))
+          (assistant-inbox-mark-read thread root)
+          (should-not (assistant-inbox-thread-unread-p thread root)))
+        (should (string-match-p "Ignoring invalid read-state file"
+                                (car warnings)))
+        (should (equal (assistant-inbox--load-state root)
+                       (list (cons (plist-get thread :id)
+                                   (plist-get thread :latest)))))))))
+
 (ert-deftest assistant-inbox-test-filters ()
   (assistant-inbox-test--with-copy
     (let ((threads (assistant-inbox-threads root)))

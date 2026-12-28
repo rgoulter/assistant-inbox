@@ -464,11 +464,28 @@ while a message from this user means active."
   "Return the read-state alist for ROOT: thread id to last-read file."
   (let ((file (assistant-inbox--state-path root)))
     (when (file-readable-p file)
-      (ignore-errors
-        (with-temp-buffer
-          (insert-file-contents file)
-          (goto-char (point-min))
-          (read (current-buffer)))))))
+      (condition-case err
+          (with-temp-buffer
+            (insert-file-contents file)
+            (goto-char (point-min))
+            (let* ((read-circle nil)
+                   (state (read (current-buffer))))
+              (skip-chars-forward " \t\r\n")
+              (unless (and (eobp)
+                           (proper-list-p state)
+                           (seq-every-p
+                            (lambda (entry)
+                              (and (consp entry)
+                                   (stringp (car entry))
+                                   (stringp (cdr entry))))
+                            state))
+                (error "Expected an alist of thread IDs and turn files"))
+              state))
+        (error
+         (display-warning 'assistant-inbox
+                          (format "Ignoring invalid read-state file %s: %s"
+                                  file (error-message-string err)))
+         nil)))))
 
 (defun assistant-inbox--save-state (state &optional root)
   "Write STATE, an alist, to the read-state file for ROOT atomically."
