@@ -101,8 +101,6 @@ See [Discussion format](FORMAT.md) for the file layout,
 
 Run `just test` for strict byte compilation, ERT and the fixture linter.
 An installed Evil on the load path enables the optional Evil test.
-The tests use temporary directory copies, not the original discussion files.
+The tests use temporary directory copies.
 
 Markdown is displayed verbatim in an Org example block.
-The package does not include LLM execution, a command queue,
- or remote synchronization.
