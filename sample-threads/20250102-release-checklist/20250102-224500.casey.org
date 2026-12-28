@@ -1,0 +1,4 @@
+#+STATE: WAIT-YOU
+#+WAITING_ON: Alex
+
+Do you prefer to release this week or next?

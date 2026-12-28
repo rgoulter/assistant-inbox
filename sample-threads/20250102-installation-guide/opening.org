@@ -1,0 +1,6 @@
+#+TITLE: Installation guide
+#+AUTHOR: Alex
+#+STATE: ACTIVE
+#+WAITING_ON: Morgan
+
+Could you check the setup steps on a clean machine?

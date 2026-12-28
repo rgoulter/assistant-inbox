@@ -1,0 +1,5 @@
+#+TITLE: Design review
+#+AUTHOR: Alex
+#+STATE: ACTIVE
+
+Shall the dashboard show a date or a status label?

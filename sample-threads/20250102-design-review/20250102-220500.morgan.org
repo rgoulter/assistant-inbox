@@ -1,0 +1,10 @@
+#+AUTHOR: Morgan
+
+A status label would make the next step clearer.
+
+#+ATTR_ORG: :width 700
+[[file:./workflow-diagram.png]]
+
+#+BEGIN_SRC python
+print("Ready")
+#+END_SRC

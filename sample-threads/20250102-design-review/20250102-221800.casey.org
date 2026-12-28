@@ -1,0 +1,5 @@
+#+AUTHOR: Casey
+#+STATE: WAIT-YOU
+#+WAITING_ON: Alex
+
+We could show the date in a tooltip. Would that be enough?
