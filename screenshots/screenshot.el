@@ -2,6 +2,10 @@
 
 (require 'assistant-inbox)
 
+(defconst assistant-inbox-screenshot--directory
+  (file-name-directory (or load-file-name buffer-file-name))
+  "Directory containing the screenshot support files.")
+
 (defvar assistant-inbox-screenshot--frame-width 1500
   "Target frame pixel width.")
 (defvar assistant-inbox-screenshot--frame-height 1050
@@ -25,9 +29,7 @@ so this looks it up via a Swift helper that checks the window owner
 PID.  The helper is expected at `window-id.swift' next to this file."
   (when (eq system-type 'darwin)
     (let* ((helper (expand-file-name "window-id.swift"
-                                     (file-name-directory (or load-file-name
-                                                              buffer-file-name
-                                                              default-directory))))
+                                     assistant-inbox-screenshot--directory))
            (pid (number-to-string (emacs-pid)))
            (out (when (file-readable-p helper)
                   (with-temp-buffer
@@ -247,7 +249,8 @@ an absolute file name.  State is kept next to INBOX-DIR, never in the repo."
           (message nil)
           (kill-emacs 0))
       (error
-       (message "Screenshot failed: %s" (error-message-string err))
+       (princ (format "Screenshot failed: %s\n" (error-message-string err))
+              'external-debugging-output)
        (kill-emacs 1)))))
 
 (provide 'screenshot)
