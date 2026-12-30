@@ -111,4 +111,16 @@ Run `just test` for strict byte compilation, ERT and the fixture linter.
 An installed Evil on the load path enables the optional Evil test.
 The tests use temporary directory copies.
 
+Run `just screenshot` to save `screenshots/assistant-inbox-polished.png`.
+It starts `emacs -Q` with this repository on the load path,
+ copies `sample-threads` to a temporary directory,
+ opens the inbox above the thread in one frame,
+ and exports the frame after redisplay.
+The temporary copy keeps read state out of the repository.
+On builds with `x-export-frames` (Cairo) the frame is exported directly;
+ on macOS NS builds it uses `screencapture -l` with
+ `screenshots/window-id.swift` to look up the CoreGraphics window id
+ (capture from a remote shell requires Screen Recording permission).
+Pass a different path with `just screenshot screenshots/preview.png`.
+
 Markdown is displayed verbatim in an Org example block.
