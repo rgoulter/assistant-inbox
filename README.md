@@ -90,6 +90,8 @@ Opening a discussion updates local read state, not its turns.
 | --- | --- |
 | `n` / `p` | Next / previous discussion |
 | `RET` | Open at first unread turn (newest if read), mark read |
+| Single click | Select a discussion |
+| Double click | Open the clicked discussion (same behavior as `RET`) |
 | `r` | Reply |
 | `N` | Start a new discussion in a blank composer |
 | `t` | Set title and add a readable alias |

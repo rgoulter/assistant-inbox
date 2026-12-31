@@ -261,6 +261,55 @@ The root is bound to `root', and the user is Alex."
           (should-not (assistant-inbox-thread-unread-p thread root))
           (kill-buffer buf))))))
 
+(defun assistant-inbox-test--click (position &optional double window)
+  "Dispatch synthetic mouse events at POSITION in WINDOW (or selected window).
+When DOUBLE is non-nil, dispatch a double-click."
+  (let ((posn (list (or window (selected-window)) position '(0 . 0) 0)))
+    (execute-kbd-macro
+     (if double
+         (vector (list 'double-down-mouse-1 posn 2)
+                 (list 'double-mouse-1 posn 2))
+       (vector (list 'down-mouse-1 posn)
+               (list 'mouse-1 posn))))))
+
+(defun assistant-inbox-test--check-mouse-navigation ()
+  "Check the inbox mouse commands using a fresh sample inbox."
+  (assistant-inbox-test--with-copy
+    (let* ((id "20250102-design-review")
+           (thread (assistant-inbox-test--thread root id)))
+      (assistant-inbox--set-last-read thread "20250102-220500.morgan.org" root)
+      (let* ((inbox (assistant-inbox root))
+             (row-position (save-excursion
+                             (assistant-inbox-test--goto id)
+                             (+ (point) 15))))
+        ;; A single click selects the clicked row, leaving its thread unread.
+        (goto-char (point-min))
+        (assistant-inbox-test--click row-position)
+        (should (eq (current-buffer) inbox))
+        (should (equal (plist-get (tabulated-list-get-id) :id) id))
+        (should (assistant-inbox-thread-unread-p thread root))
+        ;; Clicking below the last row must not open the selected thread.
+        (assistant-inbox-test--click (point-max) t)
+        (should (eq (current-buffer) inbox))
+        (should (assistant-inbox-thread-unread-p thread root))
+        ;; Double-click uses the event's row instead of wherever point was.
+        (goto-char (point-min))
+        (assistant-inbox-test--click row-position t)
+        (should (derived-mode-p 'assistant-inbox-thread-mode))
+        (should (equal assistant-inbox--thread-dir (plist-get thread :dir)))
+        (should (= (point) (nth 2 (assistant-inbox--turn-positions))))
+        (should-not (assistant-inbox-thread-unread-p thread root))
+        ;; A double-click in the other window also works, reopening a read
+        ;; thread at its newest turn instead of its first unread turn.
+        (let ((inbox-window (get-buffer-window inbox)))
+          (should (window-live-p inbox-window))
+          (assistant-inbox-test--click row-position t inbox-window))
+        (should (derived-mode-p 'assistant-inbox-thread-mode))
+        (should (= (point) (nth 3 (assistant-inbox--turn-positions))))))))
+
+(ert-deftest assistant-inbox-test-mouse-navigation ()
+  (assistant-inbox-test--check-mouse-navigation))
+
 (ert-deftest assistant-inbox-test-open-without-turns ()
   (assistant-inbox-test--with-copy
     (let ((dir (expand-file-name "opening-only" root)))
@@ -711,6 +760,14 @@ The root is bound to `root', and the user is Alex."
 (declare-function evil-mode "evil")
 (declare-function evil-normal-state "evil-states")
 (declare-function evil-insert-state "evil-states")
+
+(ert-deftest assistant-inbox-test-evil-mouse-navigation ()
+  (skip-unless (require 'evil nil t))
+  (unwind-protect
+      (progn
+        (evil-mode 1)
+        (assistant-inbox-test--check-mouse-navigation))
+    (evil-mode -1)))
 
 (ert-deftest assistant-inbox-test-evil-bindings ()
   (skip-unless (require 'evil nil t))
