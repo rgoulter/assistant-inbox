@@ -105,8 +105,8 @@ Prefer `x-export-frames' (Cairo); on macOS NS fall back to
     (setq-default left-margin-width 1
                   right-margin-width 1
                   fringes-outside-margins t))
-  (dolist (pkg '(org-modern olivetti mixed-pitch))
-    (ignore-errors (require pkg nil t))))
+  (unless (require 'org-modern nil t)
+    (error "Screenshot requires org-modern on the load path")))
 
 (defun assistant-inbox-screenshot--short-header ()
   "Replace the inbox header with a short status count line."
@@ -125,6 +125,9 @@ Prefer `x-export-frames' (Cairo); on macOS NS fall back to
 (defun assistant-inbox-screenshot--polish-inbox ()
   "Apply screenshot-only styling to the inbox buffer."
   (setq tabulated-list-padding 2)
+  (setq-local tabulated-list-use-header-line nil)
+  (tabulated-list-init-header)
+  (assistant-inbox-refresh)
   (setq-local line-spacing 0.20)
   (setq-local left-margin-width 1)
   (setq-local right-margin-width 1)
@@ -159,6 +162,10 @@ an absolute file name.  State is kept next to INBOX-DIR, never in the repo."
          (assistant-inbox-directory inbox-dir)
          (assistant-inbox-state-file (expand-file-name ".assistant-inbox-state.eld" inbox-dir))
          (assistant-inbox-user "Alex")
+         (assistant-inbox-author-faces
+          '(("Alex" . assistant-inbox-author-2)
+            ("Morgan" . assistant-inbox-author-1)
+            ("Casey" . assistant-inbox-author-3)))
          (assistant-inbox-auto-refresh nil))
     (condition-case err
         (progn
@@ -186,6 +193,8 @@ an absolute file name.  State is kept next to INBOX-DIR, never in the repo."
                   (set-window-buffer inbox-win inbox-buf)
                   (set-window-buffer thread-win thread-buf)
                   (with-current-buffer inbox-buf
+                    (assistant-inbox-refresh)
+                    (assistant-inbox-screenshot--short-header)
                     (setq mode-line-format nil))
                   (with-current-buffer thread-buf
                     (setq mode-line-format nil)
@@ -221,7 +230,9 @@ an absolute file name.  State is kept next to INBOX-DIR, never in the repo."
                                                         (and cur-id (equal cur-id canon-id))))))))
                             (forward-line 1))
                           (unless (eobp)
-                            (beginning-of-line))))))))))
+                            (beginning-of-line)
+                            (setq-local cursor-type nil)
+                            (hl-line-highlight))))))))))
           (message nil)
           (redisplay t)
           (sleep-for 0.1)
