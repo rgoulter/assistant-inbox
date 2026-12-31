@@ -1,7 +1,7 @@
 #+AUTHOR: Alex
 #+WAITING_ON: Morgan
 
-[[https://github.com/rgoulter/smart-keymap][Smart Keymap]] uses Nickel to describe keyboard behavior.
-Suppose we have a layer-based QMK Configurator export. How should importing imperfectly supported keycodes work?
+[[https://github.com/rgoulter/smart-keymap][Smart Keymap]] uses a Rust library for keyboard behavior, with keymaps written in Nickel.
+Why use a configuration language instead of writing the keymap in Rust or JSON?
 
-I'd prefer a useful partial import to refusing the whole keymap.
+I'm curious what it buys a keyboard designer.
