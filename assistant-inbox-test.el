@@ -527,10 +527,101 @@ The root is bound to `root', and the user is Alex."
         (should (equal (plist-get turn :waiting-on) "Casey"))
         (should (equal (string-trim-right (plist-get turn :body)) body))))))
 
+(ert-deftest assistant-inbox-test-new-turn-hook ()
+  (assistant-inbox-test--with-copy
+    (let* ((received nil)
+           (assistant-inbox-new-turn-hook
+            (list (lambda (thread turn)
+                    (push (list (plist-get thread :id)
+                                (plist-get turn :file)
+                                (plist-get turn :author))
+                          received))))
+           (id "20250102-design-review")
+           (dir (expand-file-name id root))
+           (inbox (assistant-inbox root)))
+      ;; The initial scan and manual mark-unread must not notify history.
+      (should-not received)
+      (assistant-inbox-mark-read (assistant-inbox-read-thread dir) root)
+      (assistant-inbox-mark-unread (assistant-inbox-read-thread dir) root)
+      (with-current-buffer inbox (assistant-inbox-refresh))
+      (should-not received)
+      ;; Multiple new turns may arrive during one refresh.  Exclude our own
+      ;; replies (case-insensitively) and status turns.
+      (dolist (entry '(("20990101-000000.casey.org" . "New turn.")
+                       ("20990101-000001.alex.org" . "#+AUTHOR: ALEX\n\nMy reply.")
+                       ("20990101-000002.casey.status.org" . "#+STATE: DONE\n")
+                       ("20990101-000003.morgan.org" . "Another turn.")))
+        (with-temp-file (expand-file-name (car entry) dir)
+          (insert (cdr entry) "\n")))
+      (with-current-buffer inbox (assistant-inbox-refresh))
+      (should (equal (nreverse received)
+                     (list (list id "20990101-000000.casey.org" "Casey")
+                           (list id "20990101-000003.morgan.org" "Morgan"))))
+      (should (assistant-inbox-thread-unread-p (assistant-inbox-read-thread dir) root))
+      ;; Neither the next refresh nor an edit to a known turn is new.
+      (setq received nil)
+      (with-temp-file (expand-file-name "20990101-000003.morgan.org" dir)
+        (insert "Edited.\n"))
+      (with-current-buffer inbox (assistant-inbox-refresh))
+      (should-not received)
+      ;; A newly created thread is eligible, too.
+      (let ((new-dir (expand-file-name "new-thread" root)))
+        (make-directory new-dir)
+        (with-temp-file (expand-file-name "20990101-000004.casey.org" new-dir)
+          (insert "A new thread.\n"))
+        (with-current-buffer inbox (assistant-inbox-refresh))
+        (should (equal received '(("new-thread" "20990101-000004.casey.org" "Casey"))))
+        (setq received nil)
+        ;; If the reader has already seen a new file, it is not unread.
+        (with-temp-file (expand-file-name "20990101-000005.casey.org" new-dir)
+          (insert "Already read.\n"))
+        (assistant-inbox-mark-read (assistant-inbox-read-thread new-dir) root)
+        (with-current-buffer inbox (assistant-inbox-refresh))
+        (should-not received)
+        (assistant-inbox-mark-unread (assistant-inbox-read-thread new-dir) root)
+        (with-current-buffer inbox (assistant-inbox-refresh))
+        (should-not received)
+        ;; Reopening the inbox establishes a new baseline, without replay.
+        (assistant-inbox root)
+        (should-not received)))))
+
+(ert-deftest assistant-inbox-test-new-turn-hook-before-reader-refresh ()
+  (assistant-inbox-test--with-copy
+    (let* ((received nil)
+           (assistant-inbox-new-turn-hook
+            (list (lambda (_thread turn) (push (plist-get turn :file) received))))
+           (state-dir (make-temp-file "assistant-inbox-state-test" t))
+           (assistant-inbox-state-file (expand-file-name "state.eld" state-dir))
+           (id "20250102-design-review")
+           (dir (expand-file-name id root))
+           (inbox (assistant-inbox root)))
+      (unwind-protect
+          (progn
+            (assistant-inbox-test--goto id)
+            (assistant-inbox-open-thread)
+            (with-temp-file (expand-file-name "20990101-000000.casey.org" dir)
+              (insert "A new turn in an open reader.\n"))
+            (assistant-inbox--refresh-all)
+            (should (equal received '("20990101-000000.casey.org")))
+            (should-not (assistant-inbox-thread-unread-p (assistant-inbox-read-thread dir) root))
+            ;; A read-state file outside the watched root cannot trigger a
+            ;; second refresh.  The same refresh must render the final state.
+            (with-current-buffer inbox
+              (should (string-match-p "3 unread" header-line-format))
+              (let ((entry (seq-find (lambda (e) (equal (plist-get (car e) :id) id))
+                                     tabulated-list-entries)))
+                (should (equal (aref (cadr entry) 0) " "))))
+            (assistant-inbox--refresh-all)
+            (should (= (length received) 1)))
+        (delete-directory state-dir t)))))
+
 (ert-deftest assistant-inbox-test-file-notify ()
   (assistant-inbox-test--with-copy
-    (let ((assistant-inbox-auto-refresh t)
-          (assistant-inbox-refresh-delay 0.05))
+    (let* ((received nil)
+           (assistant-inbox-new-turn-hook
+            (list (lambda (_thread turn) (push (plist-get turn :file) received))))
+           (assistant-inbox-auto-refresh t)
+           (assistant-inbox-refresh-delay 0.05))
       (let ((inbox (assistant-inbox root)))
         (skip-unless assistant-inbox--watches)
         (with-temp-file (expand-file-name "20991231-000000.casey.org"
@@ -547,6 +638,18 @@ The root is bound to `root', and the user is Alex."
         (with-current-buffer inbox
           (goto-char (point-min))
           (should (re-search-forward "WAIT YOU +Book club" nil t)))
+        (should (equal received '("20991231-000000.casey.org")))
+        (with-temp-file (expand-file-name "20991231-000000.casey.org"
+                                         (expand-file-name "20250101-book-club" root))
+          (insert "#+STATE: ACTIVE\n\nEdited question.\n"))
+        (let ((deadline (+ (float-time) 5))
+              (changed nil))
+          (while (and (not changed) (< (float-time) deadline))
+            (read-event nil nil 0.1)
+            (setq changed (with-current-buffer inbox
+                            (not (string-match-p "WAIT YOU +Book club" (buffer-string))))))
+          (should changed))
+        (should (equal received '("20991231-000000.casey.org")))
         (assistant-inbox--stop-watches)))))
 
 
