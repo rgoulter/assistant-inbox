@@ -52,6 +52,26 @@ A different discussion directory can be passed to the Lisp command;
 Set `assistant-inbox-state-file` to a local file outside a shared directory
  when several people or machines use the same discussion files.
 
+To receive notifications for new unread turns, add a function to
+ `assistant-inbox-new-turn-hook`.
+It receives the thread and turn plists described by `assistant-inbox-read-thread`.
+For example, on a D-Bus desktop with Emacs notification support:
+
+```elisp
+(require 'notifications)
+(add-hook 'assistant-inbox-new-turn-hook
+          (lambda (thread turn)
+            (notifications-notify
+             :title (plist-get thread :title)
+             :body (format "New reply from %s" (plist-get turn :author)))))
+```
+
+Keep the inbox buffer open for file-watch updates (`assistant-inbox-auto-refresh`).
+Manual refresh also detects new turns.
+The initial scan establishes a baseline without notifying existing history;
+ subsequent scans notify once per new unread message file from another author.
+Status turns, edits to existing files and marking old messages unread do not notify.
+
 Try the supplied sample discussions without changing your configuration:
 
 ```sh

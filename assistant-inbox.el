@@ -61,6 +61,14 @@ Nil means .assistant-inbox-state.eld inside `assistant-inbox-directory'."
   "Seconds to wait after a file notification before refreshing."
   :type 'number)
 
+(defcustom assistant-inbox-new-turn-hook nil
+  "Abnormal hook run for each newly observed unread message from another author.
+Each function receives two arguments: the thread plist and the turn plist.
+The first inbox refresh establishes a baseline without running the hook.
+Subsequent refreshes run it once per new message file, including manual
+refreshes.  Status turns and the user's own replies are excluded."
+  :type 'hook)
+
 (defcustom assistant-inbox-reply-waiting-on ""
   "Default recipient of a new reply.
 An empty string leaves routing unspecified.
@@ -629,6 +637,10 @@ status turn instead of a message."
 (defvar-local assistant-inbox--root nil
   "Inbox root shown by this buffer.")
 
+(defvar-local assistant-inbox--observed-turns nil
+  "Hash table of message file identities observed by this inbox buffer.
+Nil means the initial scan has not yet established a baseline.")
+
 (defvar-local assistant-inbox--filter 'all
   "Current inbox filter.")
 
@@ -723,13 +735,34 @@ status turn instead of a message."
             "  [n/p] move  [RET] open  [r] reply  [f] filter  [a] done  [m] read  [N] new  [t] title  [L] lint  [g] refresh"
             'face 'assistant-inbox-meta)))))
 
-(defun assistant-inbox-refresh ()
-  "Refresh the inbox buffer, keeping point on the same thread."
-  (interactive)
-  (let* ((root (or assistant-inbox--root (assistant-inbox--root)))
-         (threads (assistant-inbox-threads root))
-         (shown (assistant-inbox-filter-threads threads assistant-inbox--filter root))
-         (current (tabulated-list-get-id)))
+(defun assistant-inbox--notify-new-turns (threads root)
+  "Observe messages in THREADS and notify for new unread turns under ROOT."
+  (let ((initial (null assistant-inbox--observed-turns))
+        (state (assistant-inbox--load-state root))
+        new-turns)
+    (when initial
+      (setq assistant-inbox--observed-turns (make-hash-table :test #'equal)))
+    (dolist (thread threads)
+      (let* ((id (plist-get thread :id))
+             (seen (cdr (assoc id state))))
+        (dolist (turn (plist-get thread :messages))
+          (let* ((file (plist-get turn :file))
+                 (identity (cons id file)))
+            (unless (gethash identity assistant-inbox--observed-turns)
+              (puthash identity t assistant-inbox--observed-turns)
+              (when (and (not initial)
+                         (or (null seen) (string< seen file))
+                         (not (string-equal-ignore-case
+                               (plist-get turn :author) (assistant-inbox--user))))
+                (push (cons thread turn) new-turns)))))))
+    ;; Record the entire scan before invoking user code, which may refresh again.
+    (dolist (entry (nreverse new-turns))
+      (run-hook-with-args 'assistant-inbox-new-turn-hook (car entry) (cdr entry)))))
+
+(defun assistant-inbox--render-inbox (threads root)
+  "Render THREADS for ROOT, keeping point on the same thread."
+  (let ((shown (assistant-inbox-filter-threads threads assistant-inbox--filter root))
+        (current (tabulated-list-get-id)))
     (setq tabulated-list-entries (mapcar (lambda (th) (assistant-inbox--entry th root)) shown))
     (tabulated-list-print t)
     (assistant-inbox--update-header threads shown root)
@@ -739,6 +772,14 @@ status turn instead of a message."
         (while (and (not (eobp))
                     (not (equal id (plist-get (tabulated-list-get-id) :id))))
           (forward-line 1))))))
+
+(defun assistant-inbox-refresh ()
+  "Refresh the inbox buffer, keeping point on the same thread."
+  (interactive)
+  (let* ((root (or assistant-inbox--root (assistant-inbox--root)))
+         (threads (assistant-inbox-threads root)))
+    (assistant-inbox--render-inbox threads root)
+    (assistant-inbox--notify-new-turns threads root)))
 
 (defun assistant-inbox-cycle-filter ()
   "Cycle the inbox filter: All, Waiting on you, Unread, Done."
@@ -1205,15 +1246,32 @@ When NEW is non-nil, this is the opening turn of a new thread."
 (defun assistant-inbox--refresh-all ()
   "Refresh every live inbox and thread buffer."
   (setq assistant-inbox--refresh-timer nil)
-  (dolist (buf (buffer-list))
-    (when (buffer-live-p buf)
-      (with-current-buffer buf
-        (cond ((derived-mode-p 'assistant-inbox-mode)
-               (ignore-errors (assistant-inbox-refresh)))
-              ((and (derived-mode-p 'assistant-inbox-thread-mode)
-                    assistant-inbox--thread-dir
-                    (get-buffer-window buf t))
-               (ignore-errors (assistant-inbox-refresh-thread))))))))
+  (let ((buffers (buffer-list))
+        inboxes)
+    ;; Observe new unread turns before visible readers mark them read.
+    (dolist (buf buffers)
+      (when (buffer-live-p buf)
+        (with-current-buffer buf
+          (when (derived-mode-p 'assistant-inbox-mode)
+            (ignore-errors
+              (let* ((root (or assistant-inbox--root (assistant-inbox--root)))
+                     (threads (assistant-inbox-threads root)))
+                (push (list buf root threads) inboxes)
+                (assistant-inbox--notify-new-turns threads root)))))))
+    (dolist (buf buffers)
+      (when (buffer-live-p buf)
+        (with-current-buffer buf
+          (when (and (derived-mode-p 'assistant-inbox-thread-mode)
+                     assistant-inbox--thread-dir
+                     (get-buffer-window buf t))
+            (ignore-errors (assistant-inbox-refresh-thread))))))
+    ;; Reuse the scan but render with the readers' updated read markers.
+    (pcase-dolist (`(,buf ,root ,threads) inboxes)
+      (when (buffer-live-p buf)
+        (with-current-buffer buf
+          (when (and (derived-mode-p 'assistant-inbox-mode)
+                     (equal root (or assistant-inbox--root (assistant-inbox--root))))
+            (ignore-errors (assistant-inbox--render-inbox threads root))))))))
 
 (defun assistant-inbox--notify (event)
   "Schedule a refresh after a file notification EVENT.
