@@ -662,6 +662,11 @@ Nil means the initial scan has not yet established a baseline.")
     (define-key map (kbd "n") #'next-line)
     (define-key map (kbd "p") #'previous-line)
     (define-key map (kbd "RET") #'assistant-inbox-open-thread)
+    ;; Wait for button release instead of starting a text selection.
+    (define-key map [down-mouse-1] #'ignore)
+    (define-key map [double-down-mouse-1] #'ignore)
+    (define-key map [mouse-1] #'assistant-inbox-mouse-select-row)
+    (define-key map [double-mouse-1] #'assistant-inbox-mouse-open-thread)
     (define-key map (kbd "r") #'assistant-inbox-reply)
     (define-key map (kbd "f") #'assistant-inbox-cycle-filter)
     (define-key map (kbd "a") #'assistant-inbox-toggle-done)
@@ -798,6 +803,28 @@ Nil means the initial scan has not yet established a baseline.")
     (assistant-inbox-show-thread (plist-get thread :dir) root)
     (when (buffer-live-p inbox)
       (with-current-buffer inbox (assistant-inbox-refresh)))))
+
+(defun assistant-inbox-mouse-select-row (event)
+  "Select the inbox row clicked in EVENT, returning non-nil if it has a thread."
+  (interactive "e")
+  (let* ((posn (event-end event))
+         (window (posn-window posn))
+         (position (posn-point posn)))
+    (when (and (window-live-p window)
+               (integer-or-marker-p position)
+               (with-current-buffer (window-buffer window)
+                 (and (derived-mode-p 'assistant-inbox-mode)
+                      (tabulated-list-get-id position))))
+      (mouse-set-point event)
+      (beginning-of-line)
+      (deactivate-mark)
+      t)))
+
+(defun assistant-inbox-mouse-open-thread (event)
+  "Open the inbox row double-clicked in EVENT, if any."
+  (interactive "e")
+  (when (assistant-inbox-mouse-select-row event)
+    (assistant-inbox-open-thread)))
 
 (defun assistant-inbox-reply ()
   "Open a reply composer for the thread at point or the current thread."
@@ -1327,6 +1354,9 @@ A new thread directory also gets its own watch."
   (evil-define-key* '(normal motion) assistant-inbox-mode-map
     (kbd "n") #'next-line (kbd "p") #'previous-line
     (kbd "RET") #'assistant-inbox-open-thread
+    [down-mouse-1] #'ignore [double-down-mouse-1] #'ignore
+    [mouse-1] #'assistant-inbox-mouse-select-row
+    [double-mouse-1] #'assistant-inbox-mouse-open-thread
     (kbd "r") #'assistant-inbox-reply (kbd "N") #'assistant-inbox-new-thread
     (kbd "f") #'assistant-inbox-cycle-filter (kbd "a") #'assistant-inbox-toggle-done
     (kbd "m") #'assistant-inbox-toggle-read (kbd "t") #'assistant-inbox-set-title
