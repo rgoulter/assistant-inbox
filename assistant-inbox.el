@@ -952,8 +952,11 @@ Tag the entire turn from START with AUTHOR."
 
 (defun assistant-inbox-render-thread (thread seen-before)
   "Insert the joined view of THREAD into the current buffer.
-Turns whose file name is after SEEN-BEFORE get a NEW badge."
-  (let ((inhibit-read-only t))
+Turns whose file name is after SEEN-BEFORE get a NEW badge.
+Return the first unread turn position, or the newest turn position
+if all turns are read.  Return point-min if there are no turns."
+  (let ((inhibit-read-only t)
+        first-unread newest)
     (erase-buffer)
     (assistant-inbox--insert-banner thread)
     (when-let* ((opening (plist-get thread :opening)))
@@ -972,12 +975,16 @@ Turns whose file name is after SEEN-BEFORE get a NEW badge."
             (author (plist-get turn :author))
             (new (or (null seen-before)
                      (string< seen-before (plist-get turn :file)))))
+        (setq newest start)
+        (when (and new (not first-unread))
+          (setq first-unread start))
         (assistant-inbox--insert-turn-header
          author author (plist-get turn :stamp) new)
         (assistant-inbox--insert-turn-body (plist-get turn :body)
                                            (plist-get turn :markdown)
                                            author start)))
-    (goto-char (point-min))))
+    (goto-char (point-min))
+    (or first-unread newest (point-min))))
 
 (defvar-local assistant-inbox--images-visible t
   "Whether previews are enabled in the thread viewer.")
@@ -992,12 +999,14 @@ Turns whose file name is after SEEN-BEFORE get a NEW badge."
 
 (defun assistant-inbox-show-thread (thread-dir &optional root)
   "Show THREAD-DIR as a joined read-only Org buffer and mark it read.
-ROOT is the inbox root used for the read-state file."
+ROOT is the inbox root used for the read-state file.
+Open at the first unread turn, or at the newest if all are read."
   (let* ((thread-dir (assistant-inbox--canonical-dir thread-dir))
          (root (or root (file-name-directory (directory-file-name thread-dir))))
          (thread (assistant-inbox-read-thread thread-dir))
          (seen (cdr (assoc (plist-get thread :id) (assistant-inbox--load-state root))))
-         (buffer (get-buffer-create (assistant-inbox--thread-buffer-name thread-dir))))
+         (buffer (get-buffer-create (assistant-inbox--thread-buffer-name thread-dir)))
+         initial-position)
     (with-current-buffer buffer
       (assistant-inbox-thread-mode)
       (assistant-inbox--install-thread-map)
@@ -1005,7 +1014,7 @@ ROOT is the inbox root used for the read-state file."
             assistant-inbox--thread-dir thread-dir
             assistant-inbox--thread-root root
             assistant-inbox--seen-before seen)
-      (assistant-inbox-render-thread thread seen)
+      (setq initial-position (assistant-inbox-render-thread thread seen))
       (setq buffer-read-only t)
       (assistant-inbox--display-images))
     (assistant-inbox-mark-read thread root)
@@ -1013,6 +1022,8 @@ ROOT is the inbox root used for the read-state file."
                    (if (one-window-p)
                        '(display-buffer-pop-up-window (inhibit-same-window . t))
                      '(display-buffer-use-some-window)))
+    (goto-char initial-position)
+    (set-window-start (selected-window) initial-position)
     buffer))
 
 (defun assistant-inbox-refresh-thread ()
