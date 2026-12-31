@@ -212,7 +212,7 @@ The root is bound to `root', and the user is Alex."
         (should (derived-mode-p 'assistant-inbox-thread-mode))
         (should (derived-mode-p 'org-mode))
         (should buffer-read-only)
-        (should (equal (file-name-as-directory default-directory) (file-name-as-directory dir)))
+        (should (file-equal-p default-directory dir))
         (should (file-exists-p (expand-file-name "./workflow-diagram.png")))
         (let ((text (buffer-string)))
           (should (string-match-p "Design review" text))
