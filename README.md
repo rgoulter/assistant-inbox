@@ -69,7 +69,7 @@ Opening a discussion updates local read state, not its turns.
 | Inbox | Action |
 | --- | --- |
 | `n` / `p` | Next / previous discussion |
-| `RET` | Open and mark read |
+| `RET` | Open at first unread turn (newest if read), mark read |
 | `r` | Reply |
 | `N` | Start a new discussion in a blank composer |
 | `t` | Set title and add a readable alias |

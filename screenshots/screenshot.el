@@ -192,6 +192,9 @@ an absolute file name.  State is kept next to INBOX-DIR, never in the repo."
                     (error "No thread buffer for %s" thread-dir))
                   (set-window-buffer inbox-win inbox-buf)
                   (set-window-buffer thread-win thread-buf)
+                  (with-selected-window thread-win
+                    (goto-char (point-min))
+                    (set-window-start thread-win (point-min)))
                   (with-current-buffer inbox-buf
                     (assistant-inbox-refresh)
                     (assistant-inbox-screenshot--short-header)

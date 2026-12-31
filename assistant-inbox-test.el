@@ -238,6 +238,55 @@ The root is bound to `root', and the user is Alex."
       (with-current-buffer (assistant-inbox-show-thread dir root)
         (should-not (string-match-p " NEW " (buffer-string)))))))
 
+(ert-deftest assistant-inbox-test-open-at-first-unread ()
+  (assistant-inbox-test--with-copy
+    (let* ((dir (expand-file-name "20250102-design-review" root))
+           (thread (assistant-inbox-read-thread dir)))
+      (dolist (case '((nil 1)
+                      ("20250102-220500.morgan.org" 2)
+                      ("20250102-221100.alex.org" 3)
+                      ("20250102-221800.casey.org" 3)))
+        ;; assemble: establish the read marker before opening the thread.
+        (assistant-inbox--set-last-read thread (car case) root)
+        ;; act: open the discussion using the inbox's RET command.
+        (assistant-inbox root)
+        (assistant-inbox-test--goto "20250102-design-review")
+        (call-interactively (key-binding (kbd "RET")))
+        (let ((buf (current-buffer)))
+          (with-current-buffer buf
+            ;; assert: the first unread (or newest read) turn is selected.
+            (should (= (point) (nth (cadr case)
+                                    (assistant-inbox--turn-positions))))
+            (should (= (window-start (get-buffer-window buf)) (point))))
+          (should-not (assistant-inbox-thread-unread-p thread root))
+          (kill-buffer buf))))))
+
+(ert-deftest assistant-inbox-test-open-without-turns ()
+  (assistant-inbox-test--with-copy
+    (let ((dir (expand-file-name "opening-only" root)))
+      (make-directory dir t)
+      ;; assemble: a legacy discussion with only an opening.
+      (with-temp-file (expand-file-name "opening.org" dir)
+        (insert "#+TITLE: Opening only\n\nA question.\n"))
+      ;; act: open a discussion without any timestamped turns.
+      (with-current-buffer (assistant-inbox-show-thread dir root)
+        ;; assert: the opening is accessible from the beginning.
+        (should (= (point) (point-min)))
+        (should (string-match-p "A question" (buffer-string)))))))
+
+(ert-deftest assistant-inbox-test-refresh-preserves-reader-position ()
+  (assistant-inbox-test--with-copy
+    (let* ((dir (expand-file-name "20250102-design-review" root))
+           (buf (assistant-inbox-show-thread dir root)))
+      (with-current-buffer buf
+        ;; assemble: move into an earlier turn rather than the initial target.
+        (goto-char (+ 5 (car (assistant-inbox--turn-positions))))
+        (let ((pos (point)))
+          ;; act: refresh the open reader.
+          (assistant-inbox-refresh-thread)
+          ;; assert: refresh does not use the opening navigation rule.
+          (should (= (point) pos)))))))
+
 (ert-deftest assistant-inbox-test-thread-hides-line-numbers-after-parent-hooks ()
   (assistant-inbox-test--with-copy
     (let* ((org-mode-hook (cons (lambda () (display-line-numbers-mode 1))
