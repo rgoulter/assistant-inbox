@@ -112,6 +112,18 @@ An installed Evil on the load path enables the optional Evil test.
 The tests use temporary directory copies.
 
 Run `just screenshot` to save `screenshots/assistant-inbox-polished.png`.
+The screenshot fixture requires org-modern (and its dependencies) on the load path,
+ but the package itself does not.
+Set `ASSISTANT_INBOX_SCREENSHOT_PACKAGES` to a colon-separated list of
+ package directories if they are not already on the load path of `emacs -Q`.
+For example, with org-modern 1.15 and Emacs 31:
+
+```sh
+ASSISTANT_INBOX_SCREENSHOT_PACKAGES=/path/to/org-modern just screenshot
+```
+
+The checked-in preview uses org-modern at
+ [5133c3c](https://github.com/minad/org-modern/tree/5133c3ccbc494f51fd687a31166098f33d471c95).
 It starts `emacs -Q` with this repository on the load path,
  copies `sample-threads` to a temporary directory,
  opens the inbox above the thread in one frame,

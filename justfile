@@ -24,6 +24,6 @@ screenshot OUT="screenshots/assistant-inbox-polished.png":
     mkdir -p "$(dirname "$ABS_OUT")"
     echo "Capturing to $ABS_OUT from $TMPDIR/inbox (repo $REPO)"
     # Absolute -L and absolute load path keep default-directory (~) harmless on NS.
-    emacs -Q -L "$REPO" -l "$REPO/screenshots/screenshot.el" \
+    emacs -Q --geometry 150x60 -L "$REPO" -l "$REPO/screenshots/screenshot.el" \
         --eval "(assistant-inbox-screenshot \"$TMPDIR/inbox\" \"$ABS_OUT\")"
     ls -lh "$ABS_OUT"
