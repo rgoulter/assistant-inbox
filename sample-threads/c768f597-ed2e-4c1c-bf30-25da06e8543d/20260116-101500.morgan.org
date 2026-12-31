@@ -1,16 +1,14 @@
 #+AUTHOR: Morgan
 #+WAITING_ON: Casey
 
-The importer can return the translated layers and a list of warnings.
-An unsupported feature shouldn't silently become an ordinary key.
+You can combine ordinary keys with behavior supplied by other modules.
+With =K= imported from =keys.ncl=, for example:
 
-For example:
+| Nickel expression         | Key behavior                 |
+|---------------------------+------------------------------|
+| =K.A=                     | Type A                       |
+| =K.A & K.hold K.LeftCtrl= | Tap A / hold Left Ctrl       |
+| =K.layer_mod.hold 1=      | Momentarily activate layer 1 |
 
-| Input          | Intended behavior        |
-|----------------+--------------------------|
-| =KC_A=         | Type A                   |
-| =MO(1)=        | Momentary layer 1        |
-| =LT(1,KC_SPC)= | Tap space / hold layer 1 |
-| Custom macro   | Report as unsupported    |
-
-Include the layer and position in each warning so the user can locate the original key.
+These are values, so you can define a key or a layer once and reuse it.
+The [[https://github.com/rgoulter/smart-keymap/blob/master/tests/ncl/keymap-48key-basic/keymap.ncl][48-key example]] arranges its layer declarations like the physical keyboard.

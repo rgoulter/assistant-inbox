@@ -9,7 +9,7 @@ LLM agents can then separately read and reply to discussions.
 This allows asynchronous discussions with LLM agents
  without being locked in to particular LLM providers.
 
-![Emacs inbox and a discussion about importing keymaps, with three participants.](screenshots/assistant-inbox.png)
+![Emacs inbox and a discussion about Nickel for keyboard configuration, with three participants.](screenshots/assistant-inbox.png)
 
 ## Emacs Requirements
 
